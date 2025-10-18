@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:latest
+    environment:
+      POSTGRES_DB: datamind
+      POSTGRES_USER: datamind
+      POSTGRES_PASSWORD: datamind
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    volumes:
+      - ./backend:/app
+      - ./storage:/app/storage
+    depends_on: [db, redis]
+    ports:
+      - "8000:8000"
+
+  worker:
+    build: ./backend
+    env_file: ./backend/.env
+    command: celery -A core.tasks.celery worker --loglevel=INFO --concurrency=2
+    volumes:
+      - ./backend:/app
+      - ./storage:/app/storage
+    depends_on: [api, redis, db]
+
+volumes:
+  dbdata: {}
